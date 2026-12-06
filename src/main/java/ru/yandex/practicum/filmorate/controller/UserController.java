@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.*;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.User;
 
-import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
@@ -38,30 +37,9 @@ public class UserController extends BaseController {
     }
 
     private void validateUser(User user, @Nullable User oldUser) {
-        if (isBlank(user.getEmail())) {
-            log.warn("Указана пустая почта для {}", user);
-            throw new ValidationException("Почта не должна быть пустой");
-        }
-        if (!user.getEmail().contains("@")) {
-            log.warn("Указана почта в неверном формате {} для {}", user.getEmail(), user);
-            throw new ValidationException("Почта должна содержать символ @");
-        }
-        if (isBlank(user.getLogin())) {
-            log.warn("Указан пустой логин для {}", user);
-            throw new ValidationException("Логин не должен быть пустым");
-        }
         if (user.getLogin().contains(" ")) {
             log.warn("Указан логин с пробелами для {}", user);
             throw new ValidationException("Логин не должен содержать пробелы");
-        }
-        if (user.getBirthday() == null) {
-            log.warn("Не указана дата рождения для {}", user);
-            throw new ValidationException("Дата рождения должна быть указана");
-        }
-        LocalDate currentDate = LocalDate.now();
-        if (user.getBirthday().isAfter(currentDate)) {
-            log.warn("Дата рождения {} позже текущей даты {} для {}", user.getBirthday(), currentDate, user);
-            throw new ValidationException("Дота рождения не может быть позже текущей даты");
         }
 
         if (oldUser == null || !oldUser.getEmail().equals(user.getEmail())) {

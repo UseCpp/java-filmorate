@@ -26,7 +26,7 @@ public class FilmController extends BaseController {
     }
 
     @PostMapping
-    public Film addFilm(@RequestBody Film film) {
+    public Film addFilm(@Valid @RequestBody Film film) {
         validateFilm(film);
         film.setId(getNextId(films));
         films.put(film.getId(), film);
@@ -34,26 +34,14 @@ public class FilmController extends BaseController {
     }
 
     private void validateFilm(Film film) {
-        if (isBlank(film.getName())) {
-            log.warn("Указана фильм без названия {}", film);
-            throw new ValidationException("Название не должно быть пустым!");
-        }
-        if (film.getDescription() != null && film.getDescription().length() > 200) {
-            log.warn("Указано слишком длинное описание фильма {}", film);
-            throw new ValidationException("Описание фильма должно быть не больше 200 символов!");
-        }
         if (film.getReleaseDate().isBefore(RELEASE_DATE_BARRIER)) {
             log.warn("Указанная дата {} раньше {} для фильма {}", film.getReleaseDate(), RELEASE_DATE_BARRIER, film);
             throw new ValidationException("Дата выхода фильма не раньше " + RELEASE_DATE_BARRIER);
         }
-        if (film.getDuration() <= 0) {
-            log.warn("Неверная продолжительность {} для {}", film.getDuration(), film);
-            throw new ValidationException("Продолжительность фильма должна быть больше нуля!");
-        }
     }
 
     @PutMapping
-    public Film updateFilm(@Valid  @RequestBody Film newFilm) {
+    public Film updateFilm(@Valid @RequestBody Film newFilm) {
         Film oldFilm = films.get(newFilm.getId());
         if (oldFilm == null) {
             log.warn("Получен запрос на редактирование фильма с несуществующим id: {}", newFilm.getId());
