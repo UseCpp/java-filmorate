@@ -30,6 +30,7 @@ public class FilmController extends BaseController {
         validateFilm(film);
         film.setId(getNextId(films));
         films.put(film.getId(), film);
+        log.info("Добавлен фильм {}", film);
         return film;
     }
 
@@ -49,6 +50,7 @@ public class FilmController extends BaseController {
         }
         validateFilm(newFilm);
         films.put(newFilm.getId(), newFilm);
+        log.info("Обновлен фильм {}, новое значение {}", oldFilm, newFilm);
         return newFilm;
     }
 }

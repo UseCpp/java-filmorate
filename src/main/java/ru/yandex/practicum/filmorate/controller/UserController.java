@@ -67,6 +67,7 @@ public class UserController extends BaseController {
             newUser.setName(newUser.getLogin());
         }
         users.put(oldUser.getId(), newUser);
+        log.info("Обновлен пользователь {}, новое значение {}", oldUser, newUser);
         return newUser;
     }
 }
