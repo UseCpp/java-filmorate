@@ -19,7 +19,7 @@ public class ControllerTestBase {
     protected ObjectMapper objectMapper;
 
     @Autowired
-    private MockMvc mockMvc;
+    protected MockMvc mockMvc;
 
     public enum Method {
         PUT {
@@ -44,8 +44,8 @@ public class ControllerTestBase {
 
     /// Добавляет объект, описанный через Map<String, Object>.
     /// Ожидает результат добавления в expectedResult
-    protected ResultActions insertPayload(Map<String, Object> payload, ResultMatcher expectedResult, Method method) throws Exception {
-        return mockMvc.perform(method.process("/users")
+    protected ResultActions insertPayload(Map<String, Object> payload, ResultMatcher expectedResult, Method method, String uri) throws Exception {
+        return mockMvc.perform(method.process(uri)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(payload)))
                 .andExpect(expectedResult);
@@ -53,13 +53,13 @@ public class ControllerTestBase {
 
     /// Добавляет объект, неправильно описанный через Map<String, Object>.
     /// Ожидает, что статус добавления BadRequest.
-    public ResultActions insertBadPayload(Map<String, Object> badPayload, Method method) throws Exception {
-        return insertPayload(badPayload, status().isBadRequest(), method);
+    public void insertBadPayload(Map<String, Object> badPayload, Method method, String uri) throws Exception {
+        insertPayload(badPayload, status().isBadRequest(), method, uri);
     }
 
     /// Добавляет объект, корректно описанный через Map<String, Object>.
     /// Ожидает, что статус добавления OK.
-    public ResultActions insertCorrectPayload(Map<String, Object> userPayload, Method method) throws Exception {
-        return insertPayload(userPayload, status().isOk(), method);
+    public ResultActions insertCorrectPayload(Map<String, Object> userPayload, Method method, String uri) throws Exception {
+        return insertPayload(userPayload, status().isOk(), method, uri);
     }
 }

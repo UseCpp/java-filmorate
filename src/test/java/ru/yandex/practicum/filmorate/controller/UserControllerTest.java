@@ -5,11 +5,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
 
@@ -27,6 +25,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 class UserControllerTest extends ControllerTestBase {
 
+    private static final String USERS = "/users";
+
     private static final String VALID_EMAIL = "email@email.com";
     private static final String VALID_LOGIN = "login";
     private static final String VALID_NAME = "Name";
@@ -42,9 +42,6 @@ class UserControllerTest extends ControllerTestBase {
         return user;
     }
 
-    @Autowired
-    private MockMvc mockMvc;
-
 
     @Test
     void getAllUsersReturnsEmptyList() throws Exception {
@@ -53,7 +50,7 @@ class UserControllerTest extends ControllerTestBase {
     }
 
     private ResultActions returnCorrectAllUsers() throws Exception {
-        return mockMvc.perform(get("/users")).andExpect(status().isOk());
+        return mockMvc.perform(get(USERS)).andExpect(status().isOk());
     }
 
     @Test
@@ -68,7 +65,7 @@ class UserControllerTest extends ControllerTestBase {
     /// Добавляет правильно заполненного пользователя.
     /// Возвращает объект для проверок
     private ResultActions insertValidUser() throws Exception {
-        return insertCorrectPayload(validUserPayload(), Method.POST);
+        return insertCorrectPayload(validUserPayload(), Method.POST, USERS);
     }
 
 
@@ -78,7 +75,7 @@ class UserControllerTest extends ControllerTestBase {
         Map<String, Object> secondUser = validUserPayload();
         secondUser.put("email", "second@mail.ru");
         secondUser.put("login", "second");
-        insertPayload(secondUser, status().isOk(), Method.POST).andExpect(jsonPath("$.id").value(2));
+        insertCorrectPayload(secondUser, Method.POST, USERS).andExpect(jsonPath("$.id").value(2));
         returnCorrectAllUsers().andExpect(jsonPath("$.length()").value(2));
     }
 
@@ -86,7 +83,7 @@ class UserControllerTest extends ControllerTestBase {
     void createUserWithoutNameUsesLoginAsName() throws Exception {
         Map<String, Object> payload = validUserPayload();
         payload.remove("name");
-        insertCorrectPayload(payload, Method.POST).andExpect(jsonPath("$.name").value(VALID_LOGIN));
+        insertCorrectPayload(payload, Method.POST, USERS).andExpect(jsonPath("$.name").value(VALID_LOGIN));
     }
 
     @ParameterizedTest
@@ -95,7 +92,7 @@ class UserControllerTest extends ControllerTestBase {
     void createUserWithBlankNameUsesLoginAsName(String name) throws Exception {
         Map<String, Object> payload = validUserPayload();
         payload.put("name", name);
-        insertCorrectPayload(payload, Method.POST).andExpect(jsonPath("$.name").value(VALID_LOGIN));
+        insertCorrectPayload(payload, Method.POST, USERS).andExpect(jsonPath("$.name").value(VALID_LOGIN));
     }
 
     @ParameterizedTest
@@ -104,14 +101,14 @@ class UserControllerTest extends ControllerTestBase {
     void createUserWithBadLoginReturnsBadRequest(String login) throws Exception {
         Map<String, Object> payload = validUserPayload();
         payload.put("login", login);
-        insertBadPayload(payload, Method.POST);
+        insertBadPayload(payload, Method.POST, USERS);
     }
 
     @Test
     void createUserWithoutLoginReturnsBadRequest() throws Exception {
         Map<String, Object> payload = validUserPayload();
         payload.remove("login");
-        insertPayload(payload, status().isBadRequest(), Method.POST);
+        insertPayload(payload, status().isBadRequest(), Method.POST, USERS);
     }
 
     @ParameterizedTest
@@ -120,14 +117,14 @@ class UserControllerTest extends ControllerTestBase {
     void createUserWithInvalidEmailReturnsBadRequest(String email) throws Exception {
         Map<String, Object> payload = validUserPayload();
         payload.put("email", email);
-        insertBadPayload(payload, Method.POST);
+        insertBadPayload(payload, Method.POST, USERS);
     }
 
     @Test
     void createUserWithoutEmailReturnsBadRequest() throws Exception {
         Map<String, Object> payload = validUserPayload();
         payload.remove("email");
-        insertBadPayload(payload, Method.POST);
+        insertBadPayload(payload, Method.POST, USERS);
     }
 
     @ParameterizedTest
@@ -141,14 +138,14 @@ class UserControllerTest extends ControllerTestBase {
     void createUserWithFutureBirthdayReturnsBadRequest() throws Exception {
         Map<String, Object> payload = validUserPayload();
         payload.put("birthday", LocalDate.now().plusDays(1).toString());
-        insertBadPayload(payload, Method.POST);
+        insertBadPayload(payload, Method.POST, USERS);
     }
 
     @Test
     void createUserWithTodayBirthdayReturnsBadRequest() throws Exception {
         Map<String, Object> payload = validUserPayload();
         payload.put("birthday", LocalDate.now().toString());
-        insertBadPayload(payload, Method.POST);
+        insertBadPayload(payload, Method.POST, USERS);
     }
 
     @Test
@@ -156,7 +153,7 @@ class UserControllerTest extends ControllerTestBase {
         Map<String, Object> payload = validUserPayload();
         String yesterday = LocalDate.now().minusDays(1).toString();
         payload.put("birthday", yesterday);
-        insertCorrectPayload(payload, Method.POST).andExpect(jsonPath("$.birthday").value(yesterday));
+        insertCorrectPayload(payload, Method.POST, USERS).andExpect(jsonPath("$.birthday").value(yesterday));
     }
 
     @Test
@@ -167,7 +164,7 @@ class UserControllerTest extends ControllerTestBase {
         payload.put("id", 1);
         payload.put("name", updatedName);
 
-        insertCorrectPayload(payload, Method.PUT)
+        insertCorrectPayload(payload, Method.PUT, USERS)
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.name").value(updatedName))
                 .andExpect(jsonPath("$.email").value(VALID_EMAIL));
@@ -178,11 +175,11 @@ class UserControllerTest extends ControllerTestBase {
         insertValidUser();
         Map<String, Object> secondUser = validUserPayload();
         secondUser.put("email", "second@mail.ru");
-        insertCorrectPayload(secondUser, Method.POST);
+        insertCorrectPayload(secondUser, Method.POST, USERS);
 
         secondUser.put("id", 2);
         secondUser.put("email", VALID_EMAIL);
-        assertThatThrownBy(() -> insertBadPayload(secondUser, Method.PUT))
+        assertThatThrownBy(() -> insertBadPayload(secondUser, Method.PUT, USERS))
                 .isInstanceOf(ServletException.class)
                 .hasCauseInstanceOf(ValidationException.class);
     }
@@ -195,7 +192,7 @@ class UserControllerTest extends ControllerTestBase {
         payload.put("id", 1);
         payload.remove("name");
 
-        insertCorrectPayload(payload, Method.PUT)
+        insertCorrectPayload(payload, Method.PUT, USERS)
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.name").value(VALID_LOGIN));
     }
@@ -208,7 +205,7 @@ class UserControllerTest extends ControllerTestBase {
         payload.put("id", 1);
         payload.put("login", "lo gin");
 
-        insertBadPayload(payload, Method.PUT);
+        insertBadPayload(payload, Method.PUT, USERS);
     }
 
     @Test
@@ -216,7 +213,7 @@ class UserControllerTest extends ControllerTestBase {
         Map<String, Object> payload = validUserPayload();
         payload.put("id", 1);
 
-        assertThatThrownBy(() -> insertPayload(payload, status().isOk(), Method.PUT))
+        assertThatThrownBy(() -> insertPayload(payload, status().isOk(), Method.PUT, USERS))
                 .isInstanceOf(ServletException.class)
                 .hasCauseInstanceOf(ValidationException.class);
     }
@@ -225,6 +222,6 @@ class UserControllerTest extends ControllerTestBase {
     void addUserWithBlankNameStoresLoginAsName() throws Exception {
         Map<String, Object> payload = validUserPayload();
         payload.put("name", "      ");
-        insertPayload(payload, status().isOk(), Method.POST).andExpect(jsonPath("$.name").value(VALID_LOGIN));
+        insertPayload(payload, status().isOk(), Method.POST, USERS).andExpect(jsonPath("$.name").value(VALID_LOGIN));
     }
 }
