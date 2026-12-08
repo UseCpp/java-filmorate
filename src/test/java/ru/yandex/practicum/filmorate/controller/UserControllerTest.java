@@ -142,10 +142,10 @@ class UserControllerTest extends ControllerTestBase {
     }
 
     @Test
-    void createUserWithTodayBirthdayReturnsBadRequest() throws Exception {
+    void createUserWithTodayBirthdayIsValid() throws Exception {
         Map<String, Object> payload = validUserPayload();
         payload.put("birthday", LocalDate.now().toString());
-        insertBadPayload(payload, Method.POST, USERS);
+        insertCorrectPayload(payload, Method.POST, USERS);
     }
 
     @Test

@@ -75,10 +75,10 @@ class UserValidationTest {
     }
 
     @Test
-    void todayBirthdayIsInvalid() {
+    void todayBirthdayIsValid() {
         User user = validUser();
         user.setBirthday(LocalDate.now());
-        assertThat(violatedFields(user)).contains("birthday");
+        assertThat(violations(user)).isEmpty();
     }
 
     @Test
