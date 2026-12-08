@@ -13,7 +13,7 @@ import java.time.LocalDate;
  */
 @Data
 public class Film {
-    private int id;
+    private Integer id;
     @NotBlank
     private String name;
     @Size(max = 200)

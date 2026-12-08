@@ -43,6 +43,10 @@ public class FilmController extends BaseController {
 
     @PutMapping
     public Film updateFilm(@Valid @RequestBody Film newFilm) {
+        if (newFilm.getId() == null) {
+            log.warn("Получен запрос на редактирование фильма без id: {}", newFilm);
+            throw new ValidationException("Не указан id для редактируемого фильма");
+        }
         Film oldFilm = films.get(newFilm.getId());
         if (oldFilm == null) {
             log.warn("Получен запрос на редактирование фильма с несуществующим id: {}", newFilm.getId());

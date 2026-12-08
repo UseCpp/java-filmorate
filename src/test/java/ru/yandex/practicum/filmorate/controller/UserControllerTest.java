@@ -1,6 +1,5 @@
 package ru.yandex.practicum.filmorate.controller;
 
-import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
@@ -9,13 +8,11 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.ResultActions;
-import ru.yandex.practicum.filmorate.exception.ValidationException;
 
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -179,9 +176,7 @@ class UserControllerTest extends ControllerTestBase {
 
         secondUser.put("id", 2);
         secondUser.put("email", VALID_EMAIL);
-        assertThatThrownBy(() -> insertBadPayload(secondUser, Method.PUT, USERS))
-                .isInstanceOf(ServletException.class)
-                .hasCauseInstanceOf(ValidationException.class);
+        insertBadPayload(secondUser, Method.PUT, USERS);
     }
 
     @Test
@@ -209,13 +204,17 @@ class UserControllerTest extends ControllerTestBase {
     }
 
     @Test
-    void updateUnknownUserThrowsValidationException() {
+    void updateUnknownUserReturnsBadRequest() throws Exception {
         Map<String, Object> payload = validUserPayload();
         payload.put("id", 1);
+        insertBadPayload(payload, Method.PUT, USERS);
+    }
 
-        assertThatThrownBy(() -> insertPayload(payload, status().isOk(), Method.PUT, USERS))
-                .isInstanceOf(ServletException.class)
-                .hasCauseInstanceOf(ValidationException.class);
+    @Test
+    void updateUserWithoutIdReturnsBadRequest() throws Exception {
+        insertValidUser();
+        Map<String, Object> payload = validUserPayload();
+        insertBadPayload(payload, Method.PUT, USERS);
     }
 
     @Test

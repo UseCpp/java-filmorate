@@ -1,6 +1,5 @@
 package ru.yandex.practicum.filmorate.controller;
 
-import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
@@ -8,13 +7,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.ResultActions;
-import ru.yandex.practicum.filmorate.exception.ValidationException;
 
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -91,12 +88,6 @@ class FilmControllerTest extends ControllerTestBase {
         insertBadPayload(payload, Method.POST, FILMS);
     }
 
-    private void assertRequestException(Map<String, Object> payload, Method method) {
-        assertThatThrownBy(() -> insertBadPayload(payload, method, FILMS))
-                .isInstanceOf(ServletException.class)
-                .hasCauseInstanceOf(ValidationException.class);
-    }
-
     @Test
     void createFilmWithoutDescriptionIsValid() throws Exception {
         Map<String, Object> payload = validFilmPayload();
@@ -127,10 +118,10 @@ class FilmControllerTest extends ControllerTestBase {
     }
 
     @Test
-    void createFilmWithSuspiciousReleaseDateReturnsException() {
+    void createFilmWithSuspiciousReleaseDateReturnsException() throws Exception {
         Map<String, Object> payload = validFilmPayload();
         payload.put("releaseDate", RELEASE_DATE_BARRIER.minusDays(1));
-        assertRequestException(payload, Method.POST);
+        insertBadPayload(payload, Method.POST, FILMS);
     }
 
     @Test
@@ -164,10 +155,10 @@ class FilmControllerTest extends ControllerTestBase {
     }
 
     @Test
-    void updateUnknownFilmReturnsException() {
+    void updateUnknownFilmReturnsException() throws Exception {
         Map<String, Object> payload = validFilmPayload();
         payload.put("id", 1);
-        assertRequestException(payload, Method.PUT);
+        insertBadPayload(payload, Method.PUT, FILMS);
     }
 
     @Test
@@ -222,7 +213,7 @@ class FilmControllerTest extends ControllerTestBase {
         Map<String, Object> payload = validFilmPayload();
         payload.put("id", 1);
         payload.put("releaseDate", RELEASE_DATE_BARRIER.minusDays(1));
-        assertRequestException(payload, Method.PUT);
+        insertBadPayload(payload, Method.PUT, FILMS);
     }
 
     @Test
@@ -241,7 +232,7 @@ class FilmControllerTest extends ControllerTestBase {
         Map<String, Object> payload = validFilmPayload();
         payload.put("id", 1);
         payload.put("duration", duration);
-        insertBadPayload(payload, Method.POST, FILMS);
+        insertBadPayload(payload, Method.PUT, FILMS);
     }
 
     @ParameterizedTest
@@ -251,6 +242,6 @@ class FilmControllerTest extends ControllerTestBase {
         Map<String, Object> payload = validFilmPayload();
         payload.put("id", 1);
         payload.put("duration", duration);
-        insertCorrectPayload(payload, Method.POST, FILMS).andExpect(jsonPath("$.duration").value(duration));
+        insertCorrectPayload(payload, Method.PUT, FILMS).andExpect(jsonPath("$.duration").value(duration));
     }
 }

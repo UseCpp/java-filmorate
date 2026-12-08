@@ -20,7 +20,7 @@ public class UserController extends BaseController {
     private final Map<Integer, User> users = new HashMap<>();
 
     @GetMapping
-    public Collection<User> allFilms() {
+    public Collection<User> allUsers() {
         return users.values();
     }
 
@@ -57,6 +57,10 @@ public class UserController extends BaseController {
 
     @PutMapping
     public User updateUser(@Valid @RequestBody User newUser) {
+        if (newUser.getId() == null) {
+            log.warn("Получен запрос на редактирование пользователя без id: {}", newUser);
+            throw new ValidationException("Не указан id пользователя");
+        }
         User oldUser = users.get(newUser.getId());
         if (oldUser == null) {
             log.warn("Получен запрос на редактирование пользователя с несуществующим id: {}", newUser.getId());
