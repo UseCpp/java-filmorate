@@ -207,14 +207,14 @@ class UserControllerTest extends ControllerTestBase {
     void updateUnknownUserReturnsBadRequest() throws Exception {
         Map<String, Object> payload = validUserPayload();
         payload.put("id", 1);
-        insertBadPayload(payload, Method.PUT, USERS);
+        updateNotFoundPayload(payload, Method.PUT, USERS);
     }
 
     @Test
     void updateUserWithoutIdReturnsBadRequest() throws Exception {
         insertValidUser();
         Map<String, Object> payload = validUserPayload();
-        insertBadPayload(payload, Method.PUT, USERS);
+        updateNotFoundPayload(payload, Method.PUT, USERS);
     }
 
     @Test

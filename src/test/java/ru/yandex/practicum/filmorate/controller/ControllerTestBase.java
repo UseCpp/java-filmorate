@@ -57,6 +57,11 @@ public class ControllerTestBase {
         insertPayload(badPayload, status().isBadRequest(), method, uri);
     }
 
+    /// Обновляет несуществующий объект. Ожидает, что статус обновления 404
+    public void updateNotFoundPayload(Map<String, Object> badPayload, Method method, String uri) throws Exception {
+        insertPayload(badPayload, status().isNotFound(), method, uri);
+    }
+
     /// Добавляет объект, корректно описанный через Map<String, Object>.
     /// Ожидает, что статус добавления OK.
     public ResultActions insertCorrectPayload(Map<String, Object> userPayload, Method method, String uri) throws Exception {

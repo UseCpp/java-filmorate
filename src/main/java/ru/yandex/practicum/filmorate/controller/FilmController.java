@@ -3,7 +3,8 @@ package ru.yandex.practicum.filmorate.controller;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
-import ru.yandex.practicum.filmorate.exception.ValidationException;
+import ru.yandex.practicum.filmorate.exception.BadRequestException;
+import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.Film;
 
 import java.time.LocalDate;
@@ -37,7 +38,7 @@ public class FilmController extends BaseController {
     private void validateFilm(Film film) {
         if (film.getReleaseDate().isBefore(RELEASE_DATE_BARRIER)) {
             log.warn("Указанная дата {} раньше {} для фильма {}", film.getReleaseDate(), RELEASE_DATE_BARRIER, film);
-            throw new ValidationException("Дата выхода фильма не раньше " + RELEASE_DATE_BARRIER);
+            throw new BadRequestException("Дата выхода фильма не раньше " + RELEASE_DATE_BARRIER);
         }
     }
 
@@ -45,12 +46,12 @@ public class FilmController extends BaseController {
     public Film updateFilm(@Valid @RequestBody Film newFilm) {
         if (newFilm.getId() == null) {
             log.warn("Получен запрос на редактирование фильма без id: {}", newFilm);
-            throw new ValidationException("Не указан id для редактируемого фильма");
+            throw new NotFoundException("Не указан id для редактируемого фильма");
         }
         Film oldFilm = films.get(newFilm.getId());
         if (oldFilm == null) {
             log.warn("Получен запрос на редактирование фильма с несуществующим id: {}", newFilm.getId());
-            throw new ValidationException("Фильма с id=" + newFilm.getId() + " нет");
+            throw new NotFoundException("Фильма с id=" + newFilm.getId() + " нет");
         }
         validateFilm(newFilm);
         films.put(newFilm.getId(), newFilm);

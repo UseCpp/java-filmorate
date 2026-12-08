@@ -158,7 +158,7 @@ class FilmControllerTest extends ControllerTestBase {
     void updateUnknownFilmReturnsException() throws Exception {
         Map<String, Object> payload = validFilmPayload();
         payload.put("id", 1);
-        insertBadPayload(payload, Method.PUT, FILMS);
+        updateNotFoundPayload(payload, Method.PUT, FILMS);
     }
 
     @Test
