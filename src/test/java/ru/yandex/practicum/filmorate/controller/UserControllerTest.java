@@ -5,9 +5,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.ResultActions;
+import ru.yandex.practicum.filmorate.storage.InMemoryUserStorage;
 
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -19,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(UserController.class)
+@Import(InMemoryUserStorage.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 class UserControllerTest extends ControllerTestBase {
 
@@ -43,7 +46,7 @@ class UserControllerTest extends ControllerTestBase {
     @Test
     void getAllUsersReturnsEmptyList() throws Exception {
         returnCorrectAllUsers().andExpect(jsonPath("$").isArray())
-                               .andExpect(jsonPath("$").isEmpty());
+                .andExpect(jsonPath("$").isEmpty());
     }
 
     private ResultActions returnCorrectAllUsers() throws Exception {
@@ -53,10 +56,10 @@ class UserControllerTest extends ControllerTestBase {
     @Test
     void createUserReturnsUserWithGeneratedId() throws Exception {
         insertValidUser().andExpect(jsonPath("$.id").value(1))
-                         .andExpect(jsonPath("$.email").value(VALID_EMAIL))
-                         .andExpect(jsonPath("$.login").value(VALID_LOGIN))
-                         .andExpect(jsonPath("$.name").value(VALID_NAME))
-                         .andExpect(jsonPath("$.birthday").value(VALID_BIRTHDAY_STRING));
+                .andExpect(jsonPath("$.email").value(VALID_EMAIL))
+                .andExpect(jsonPath("$.login").value(VALID_LOGIN))
+                .andExpect(jsonPath("$.name").value(VALID_NAME))
+                .andExpect(jsonPath("$.birthday").value(VALID_BIRTHDAY_STRING));
     }
 
     /// Добавляет правильно заполненного пользователя.
