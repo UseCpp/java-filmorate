@@ -2,21 +2,28 @@ package ru.yandex.practicum.filmorate.storage;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import ru.yandex.practicum.filmorate.exception.BadRequestException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.Film;
 
+import java.time.LocalDate;
+import java.time.Month;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 @Slf4j
 @Component
 public class InMemoryFilmStorage implements FilmStorage {
 
+    private static final LocalDate RELEASE_DATE_BARRIER = LocalDate.of(1895, Month.DECEMBER, 28);
+
     private final Map<Integer, Film> films = new HashMap<>();
 
     @Override
     public Film add(Film film) {
+        validateFilm(film);
         film.setId(getNextId());
         films.put(film.getId(), film);
         log.info("Добавлен фильм {}", film);
@@ -45,6 +52,7 @@ public class InMemoryFilmStorage implements FilmStorage {
 
     @Override
     public Film update(Film newFilm) {
+        validateFilm(newFilm);
         if (newFilm.getId() == null) {
             log.warn("Получен запрос на редактирование фильма без id: {}", newFilm);
             throw new NotFoundException("Не указан id для редактируемого фильма");
@@ -61,6 +69,11 @@ public class InMemoryFilmStorage implements FilmStorage {
         return newFilm;
     }
 
+    @Override
+    public boolean contains(Film film) {
+        return findById(film.getId()).filter(film::equals).isPresent();
+    }
+
     private int getNextId() {
         int currentMaxId = films.keySet()
                 .stream()
@@ -68,5 +81,17 @@ public class InMemoryFilmStorage implements FilmStorage {
                 .max()
                 .orElse(0);
         return ++currentMaxId;
+    }
+
+    @Override
+    public Optional<Film> findById(Integer id) {
+        return Optional.ofNullable(films.get(id));
+    }
+
+    private void validateFilm(Film film) {
+        if (film.getReleaseDate().isBefore(RELEASE_DATE_BARRIER)) {
+            log.warn("Указанная дата {} раньше {} для фильма {}", film.getReleaseDate(), RELEASE_DATE_BARRIER, film);
+            throw new BadRequestException("Дата выхода фильма не раньше " + RELEASE_DATE_BARRIER);
+        }
     }
 }

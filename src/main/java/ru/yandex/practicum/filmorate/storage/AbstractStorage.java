@@ -10,4 +10,6 @@ public interface AbstractStorage<T> {
     void remove(T object);
 
     T update(T newObject);
+
+    boolean contains(T object);
 }

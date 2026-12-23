@@ -10,6 +10,7 @@ import ru.yandex.practicum.filmorate.model.User;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 @Slf4j
 @Component
@@ -65,6 +66,11 @@ public class InMemoryUserStorage implements UserStorage {
         return newUser;
     }
 
+    @Override
+    public boolean contains(User user) {
+        return findById(user.getId()).filter(user::equals).isPresent();
+    }
+
     private int getNextId() {
         int currentMaxId = users.keySet()
                 .stream()
@@ -75,7 +81,7 @@ public class InMemoryUserStorage implements UserStorage {
     }
 
     private void validateUser(User user, @Nullable User oldUser) {
-        if (isBlank(user.getLogin())) {
+        if (user.getLogin().contains(" ")) {
             log.warn("Указан логин с пробелами для {}", user);
             throw new BadRequestException("Логин не должен содержать пробелы");
         }
@@ -98,5 +104,10 @@ public class InMemoryUserStorage implements UserStorage {
 
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+
+    @Override
+    public Optional<User> findById(Integer id) {
+        return Optional.ofNullable(users.get(id));
     }
 }
