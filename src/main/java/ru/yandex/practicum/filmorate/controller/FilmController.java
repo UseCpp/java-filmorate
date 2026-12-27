@@ -1,7 +1,6 @@
 package ru.yandex.practicum.filmorate.controller;
 
 import jakarta.validation.Valid;
-import jakarta.validation.ValidationException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -44,12 +43,8 @@ public class FilmController {
     public Collection<Film> popularFilms(
             @RequestParam(name = "count", required = false, defaultValue = "10") int count
     ) {
-        if (count <= 0) {
-            throw new ValidationException("Параметр count должен быть больше нуля");
-        }
         return filmService.veryPopularFilms(count);
     }
-
 
     @PostMapping
     public Film addFilm(@Valid @RequestBody Film film) {

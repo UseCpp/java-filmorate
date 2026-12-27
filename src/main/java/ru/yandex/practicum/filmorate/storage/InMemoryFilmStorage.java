@@ -2,7 +2,7 @@ package ru.yandex.practicum.filmorate.storage;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import ru.yandex.practicum.filmorate.exception.BadRequestException;
+import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.Film;
 
@@ -91,7 +91,7 @@ public class InMemoryFilmStorage implements FilmStorage {
     private void validateFilm(Film film) {
         if (film.getReleaseDate().isBefore(RELEASE_DATE_BARRIER)) {
             log.warn("Указанная дата {} раньше {} для фильма {}", film.getReleaseDate(), RELEASE_DATE_BARRIER, film);
-            throw new BadRequestException("Дата выхода фильма не раньше " + RELEASE_DATE_BARRIER);
+            throw new ValidationException("Дата выхода фильма не раньше " + RELEASE_DATE_BARRIER);
         }
     }
 }

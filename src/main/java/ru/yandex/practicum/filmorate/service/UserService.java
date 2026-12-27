@@ -2,7 +2,7 @@ package ru.yandex.practicum.filmorate.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import ru.yandex.practicum.filmorate.exception.BadRequestException;
+import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.storage.UserStorage;
@@ -23,7 +23,7 @@ public class UserService {
 
     public void addFriend(int userId, int friendId) {
         if (userId == friendId) {
-            throw new BadRequestException("Нельзя добавлять самого себя в друзья.");
+            throw new ValidationException("Нельзя добавлять самого себя в друзья.");
         }
         exists(userId);
         exists(friendId);
@@ -34,7 +34,7 @@ public class UserService {
 
     public void removeFriend(int userId, int friendId) {
         if (userId == friendId) {
-            throw new BadRequestException("Нельзя удалять самого себя из друзей.");
+            throw new ValidationException("Нельзя удалять самого себя из друзей.");
         }
         exists(userId);
         exists(friendId);
@@ -51,7 +51,7 @@ public class UserService {
 
     public Collection<User> commonFriends(int firstId, int secondId) {
         if (firstId == secondId) {
-            throw new BadRequestException("Нельзя искать у самого себя общих друзей.");
+            throw new ValidationException("Нельзя искать у самого себя общих друзей.");
         }
         exists(firstId);
         exists(secondId);

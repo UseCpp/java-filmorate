@@ -3,6 +3,7 @@ package ru.yandex.practicum.filmorate.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
+import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.storage.FilmStorage;
@@ -34,6 +35,9 @@ public class FilmService {
 
     /// Возвращает count самых популярных фильмов
     public Collection<Film> veryPopularFilms(int count) {
+        if (count <= 0) {
+            throw new ValidationException("Параметр count должен быть больше нуля");
+        }
         List<Map.Entry<Film, Set<User>>> list = new ArrayList<>(likesPerFilm.entrySet());
         list.sort(
                 Comparator.comparingInt((Map.Entry<Film, Set<User>> e) -> e.getValue().size())

@@ -3,7 +3,7 @@ package ru.yandex.practicum.filmorate.storage;
 import jakarta.annotation.Nullable;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import ru.yandex.practicum.filmorate.exception.BadRequestException;
+import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.User;
 
@@ -83,7 +83,7 @@ public class InMemoryUserStorage implements UserStorage {
     private void validateUser(User user, @Nullable User oldUser) {
         if (user.getLogin().contains(" ")) {
             log.warn("Указан логин с пробелами для {}", user);
-            throw new BadRequestException("Логин не должен содержать пробелы");
+            throw new ValidationException("Логин не должен содержать пробелы");
         }
         if (isBlank(user.getName())) {
             user.setName(user.getLogin());
@@ -97,7 +97,7 @@ public class InMemoryUserStorage implements UserStorage {
 
             if (alreadyExistedEmail) {
                 log.warn("Получен запрос с почтой {}, которая уже есть в системе", user.getEmail());
-                throw new BadRequestException("Пользователь с email=" + user.getEmail() + " уже зарегестрирован");
+                throw new ValidationException("Пользователь с email=" + user.getEmail() + " уже зарегестрирован");
             }
         }
     }

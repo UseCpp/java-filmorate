@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import ru.yandex.practicum.filmorate.exception.BadRequestException;
+import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.storage.InMemoryUserStorage;
@@ -95,7 +95,7 @@ public class UserServiceTest {
     @Test
     public void addOneselfAsFriendThrowsException() {
         int id = USERS.getFirst().getId();
-        Assertions.assertThrows(BadRequestException.class, () -> userService.addFriend(id, id));
+        Assertions.assertThrows(ValidationException.class, () -> userService.addFriend(id, id));
     }
 
     @Test
@@ -125,7 +125,7 @@ public class UserServiceTest {
     @Test
     public void removeOneselfFromFriendsThrowsException() {
         int id = USERS.getFirst().getId();
-        Assertions.assertThrows(BadRequestException.class, () -> userService.removeFriend(id, id));
+        Assertions.assertThrows(ValidationException.class, () -> userService.removeFriend(id, id));
     }
 
     @Test
@@ -192,6 +192,6 @@ public class UserServiceTest {
     @Test
     public void findOneselfCommonFriendsThrowsException() {
         int id = USERS.getFirst().getId();
-        Assertions.assertThrows(BadRequestException.class, () -> userService.removeFriend(id, id));
+        Assertions.assertThrows(ValidationException.class, () -> userService.removeFriend(id, id));
     }
 }
