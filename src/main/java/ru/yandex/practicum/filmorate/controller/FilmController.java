@@ -4,12 +4,12 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
+import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.service.FilmService;
 import ru.yandex.practicum.filmorate.storage.FilmStorage;
 
 import java.util.Collection;
-import java.util.Optional;
 
 @Slf4j
 @RestController
@@ -25,8 +25,9 @@ public class FilmController {
     }
 
     @GetMapping("/{id}")
-    public Optional<Film> findById(@PathVariable("id") int id) {
-        return filmStorage.findById(id);
+    public Film findById(@PathVariable("id") int id) {
+        return filmStorage.findById(id)
+                .orElseThrow(() -> new NotFoundException("Не найден фильм с ID = " + id));
     }
 
     @PutMapping("/{id}/like/{userId}")
