@@ -123,8 +123,47 @@ public class FilmServiceTest {
     public void testPopularFilmOrder() {
         filmService.addLike(film.getId(), user.getId());
         filmService.addLike(film.getId(), anotherUser.getId());
-        filmService.addLike(anotherUser.getId(), anotherUser.getId());
+        filmService.addLike(anotherFilm.getId(), anotherUser.getId());
         assertThat(filmService.veryPopularFilms(1)).containsOnly(film);
         assertThat(filmService.veryPopularFilms(2)).containsExactly(film, anotherFilm);
+    }
+
+    @Test
+    public void saveLikeInfoAfterChangingUser() {
+        filmService.addLike(film.getId(), user.getId());
+        filmService.addLike(film.getId(), anotherUser.getId());
+        filmService.addLike(anotherFilm.getId(), anotherUser.getId());
+        assertThat(filmService.veryPopularFilms(1)).containsOnly(film);
+
+        anotherUser.setName("new another user name");
+        USER_STORAGE.update(anotherUser);
+        filmService.addLike(anotherFilm.getId(), anotherUser.getId());
+
+        anotherUser.setName("one more another user name");
+        USER_STORAGE.update(anotherUser);
+        filmService.addLike(anotherFilm.getId(), anotherUser.getId());
+
+        assertThat(filmService.veryPopularFilms(1)).containsOnly(film);
+    }
+
+    @Test
+    public void removeLikeInfoAfterChangingFilm() {
+        filmService.addLike(film.getId(), user.getId());
+        filmService.addLike(film.getId(), anotherUser.getId());
+        filmService.addLike(anotherFilm.getId(), anotherUser.getId());
+        assertThat(filmService.veryPopularFilms(1)).containsOnly(film);
+
+        film.setDescription("new name of film");
+        FILM_STORAGE.update(film);
+        filmService.removeLike(film.getId(), user.getId());
+        filmService.removeLike(film.getId(), anotherUser.getId());
+
+        assertThat(filmService.veryPopularFilms(1)).containsOnly(anotherFilm);
+    }
+
+    @Test
+    public void filmWithoutLikesAlsoInRating() {
+        filmService.addLike(film.getId(), user.getId());
+        assertThat(filmService.veryPopularFilms(10)).containsExactly(film, anotherFilm);
     }
 }

@@ -329,7 +329,7 @@ class FilmControllerTest extends ControllerTestBase {
 
         mockMvc.perform(get(FILMS + "/popular"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].id").value(firstFilmId));
 
         addLike(secondFilmId, userId);
