@@ -1,78 +1,62 @@
 package ru.yandex.practicum.filmorate.controller;
 
-
-import jakarta.annotation.Nullable;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
-import ru.yandex.practicum.filmorate.exception.BadRequestException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.User;
+import ru.yandex.practicum.filmorate.service.UserService;
+import ru.yandex.practicum.filmorate.storage.UserStorage;
 
 import java.util.Collection;
-import java.util.HashMap;
-import java.util.Map;
 
 @Slf4j
 @RestController
 @RequestMapping("/users")
-public class UserController extends BaseController {
-
-    private final Map<Integer, User> users = new HashMap<>();
+@RequiredArgsConstructor
+public class UserController {
+    private final UserStorage userStorage;
+    private final UserService userService;
 
     @GetMapping
     public Collection<User> allUsers() {
-        return users.values();
+        return userStorage.all();
     }
 
     @PostMapping
     public User addUser(@Valid @RequestBody User user) {
-        validateUser(user, null);
-        if (isBlank(user.getName())) {
-            user.setName(user.getLogin());
-        }
-        user.setId(getNextId(users));
-        users.put(user.getId(), user);
-        log.info("Добавлен пользователь {}", user);
-        return user;
-    }
-
-    private void validateUser(User user, @Nullable User oldUser) {
-        if (user.getLogin().contains(" ")) {
-            log.warn("Указан логин с пробелами для {}", user);
-            throw new BadRequestException("Логин не должен содержать пробелы");
-        }
-
-        if (oldUser == null || !oldUser.getEmail().equals(user.getEmail())) {
-            boolean alreadyExistedEmail = users.values()
-                    .stream()
-                    .map(User::getEmail)
-                    .anyMatch(email -> email.equals(user.getEmail()));
-
-            if (alreadyExistedEmail) {
-                log.warn("Получен запрос с почтой {}, которая уже есть в системе", user.getEmail());
-                throw new BadRequestException("Пользователь с email=" + user.getEmail() + " уже зарегестрирован");
-            }
-        }
+        return userStorage.add(user);
     }
 
     @PutMapping
     public User updateUser(@Valid @RequestBody User newUser) {
-        if (newUser.getId() == null) {
-            log.warn("Получен запрос на редактирование пользователя без id: {}", newUser);
-            throw new NotFoundException("Не указан id пользователя");
-        }
-        User oldUser = users.get(newUser.getId());
-        if (oldUser == null) {
-            log.warn("Получен запрос на редактирование пользователя с несуществующим id: {}", newUser.getId());
-            throw new NotFoundException("Пользователя с id=" + newUser.getId() + " нет");
-        }
-        validateUser(newUser, oldUser);
-        if (isBlank(newUser.getName())) {
-            newUser.setName(newUser.getLogin());
-        }
-        users.put(oldUser.getId(), newUser);
-        log.info("Обновлен пользователь {}, новое значение {}", oldUser, newUser);
-        return newUser;
+        return userStorage.update(newUser);
+    }
+
+    @GetMapping("/{id}")
+    public User findById(@PathVariable("id") int id) {
+        return userStorage.findById(id)
+                .orElseThrow(() -> new NotFoundException("Нет пользователя с id = " + id));
+    }
+
+    @GetMapping("/{id}/friends")
+    public Collection<User> friends(@PathVariable("id") int userId) {
+        return userService.friendsOf(userId);
+    }
+
+    @PutMapping("/{id}/friends/{friendId}")
+    public void addFriend(@PathVariable("id") int userId, @PathVariable("friendId") int friendId) {
+        userService.addFriend(userId, friendId);
+    }
+
+    @DeleteMapping("/{id}/friends/{friendId}")
+    public void deleteFriend(@PathVariable("id") int userId, @PathVariable("friendId") int friendId) {
+        userService.removeFriend(userId, friendId);
+    }
+
+    @GetMapping("/{id}/friends/common/{otherId}")
+    public Collection<User> commonFriends(@PathVariable("id") int id, @PathVariable("otherId") int otherId) {
+        return userService.commonFriends(id, otherId);
     }
 }

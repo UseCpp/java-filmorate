@@ -5,20 +5,26 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.ResultActions;
+import ru.yandex.practicum.filmorate.service.UserService;
+import ru.yandex.practicum.filmorate.storage.InMemoryUserStorage;
 
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(UserController.class)
+@Import({InMemoryUserStorage.class, UserService.class})
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 class UserControllerTest extends ControllerTestBase {
 
@@ -43,7 +49,7 @@ class UserControllerTest extends ControllerTestBase {
     @Test
     void getAllUsersReturnsEmptyList() throws Exception {
         returnCorrectAllUsers().andExpect(jsonPath("$").isArray())
-                               .andExpect(jsonPath("$").isEmpty());
+                .andExpect(jsonPath("$").isEmpty());
     }
 
     private ResultActions returnCorrectAllUsers() throws Exception {
@@ -53,10 +59,10 @@ class UserControllerTest extends ControllerTestBase {
     @Test
     void createUserReturnsUserWithGeneratedId() throws Exception {
         insertValidUser().andExpect(jsonPath("$.id").value(1))
-                         .andExpect(jsonPath("$.email").value(VALID_EMAIL))
-                         .andExpect(jsonPath("$.login").value(VALID_LOGIN))
-                         .andExpect(jsonPath("$.name").value(VALID_NAME))
-                         .andExpect(jsonPath("$.birthday").value(VALID_BIRTHDAY_STRING));
+                .andExpect(jsonPath("$.email").value(VALID_EMAIL))
+                .andExpect(jsonPath("$.login").value(VALID_LOGIN))
+                .andExpect(jsonPath("$.name").value(VALID_NAME))
+                .andExpect(jsonPath("$.birthday").value(VALID_BIRTHDAY_STRING));
     }
 
     /// Добавляет правильно заполненного пользователя.
@@ -222,5 +228,228 @@ class UserControllerTest extends ControllerTestBase {
         Map<String, Object> payload = validUserPayload();
         payload.put("name", "      ");
         insertPayload(payload, status().isOk(), Method.POST, USERS).andExpect(jsonPath("$.name").value(VALID_LOGIN));
+    }
+
+    private int insertUser(String email, String login) throws Exception {
+        Map<String, Object> payload = validUserPayload();
+        payload.put("email", email);
+        payload.put("login", login);
+        payload.put("name", login);
+        String response = insertCorrectPayload(payload, Method.POST, USERS)
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return objectMapper.readTree(response).get("id").asInt();
+    }
+
+    private void addFriend(int userId, int friendId) throws Exception {
+        mockMvc.perform(put(USERS + "/" + userId + "/friends/" + friendId))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void findUserByIdReturnsUser() throws Exception {
+        int userId = insertUser(VALID_EMAIL, VALID_LOGIN);
+
+        mockMvc.perform(get(USERS + "/" + userId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(userId))
+                .andExpect(jsonPath("$.email").value(VALID_EMAIL))
+                .andExpect(jsonPath("$.login").value(VALID_LOGIN))
+                .andExpect(jsonPath("$.name").value(VALID_LOGIN))
+                .andExpect(jsonPath("$.birthday").value(VALID_BIRTHDAY_STRING));
+    }
+
+    @Test
+    void findUnknownUserByIdReturnsNotFound() throws Exception {
+        mockMvc.perform(get(USERS + "/999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("Нет пользователя с id = 999"));
+    }
+
+    @Test
+    void getFriendsOfUserWithoutFriendsReturnsEmptyList() throws Exception {
+        int userId = insertUser(VALID_EMAIL, VALID_LOGIN);
+
+        mockMvc.perform(get(USERS + "/" + userId + "/friends"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void getFriendsOfUnknownUserReturnsNotFound() throws Exception {
+        mockMvc.perform(get(USERS + "/999/friends"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void addFriendMakesFriendshipMutual() throws Exception {
+        int firstId = insertUser(VALID_EMAIL, VALID_LOGIN);
+        int secondId = insertUser("second@mail.ru", "second");
+
+        addFriend(firstId, secondId);
+
+        mockMvc.perform(get(USERS + "/" + firstId + "/friends"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(secondId))
+                .andExpect(jsonPath("$[0].email").value("second@mail.ru"));
+
+        mockMvc.perform(get(USERS + "/" + secondId + "/friends"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(firstId));
+    }
+
+    @Test
+    void addSameFriendTwiceKeepsSingleFriendship() throws Exception {
+        int firstId = insertUser(VALID_EMAIL, VALID_LOGIN);
+        int secondId = insertUser("second@mail.ru", "second");
+
+        addFriend(firstId, secondId);
+        addFriend(firstId, secondId);
+
+        mockMvc.perform(get(USERS + "/" + firstId + "/friends"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(secondId));
+    }
+
+    @Test
+    void addSelfAsFriendReturnsBadRequest() throws Exception {
+        int userId = insertUser(VALID_EMAIL, VALID_LOGIN);
+
+        mockMvc.perform(put(USERS + "/" + userId + "/friends/" + userId))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Нельзя добавлять самого себя в друзья."));
+    }
+
+    @Test
+    void addUnknownUserAsFriendReturnsNotFound() throws Exception {
+        int userId = insertUser(VALID_EMAIL, VALID_LOGIN);
+
+        mockMvc.perform(put(USERS + "/" + userId + "/friends/999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void addFriendToUnknownUserReturnsNotFound() throws Exception {
+        int userId = insertUser(VALID_EMAIL, VALID_LOGIN);
+
+        mockMvc.perform(put(USERS + "/999/friends/" + userId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void removeFriendDeletesFriendshipForBothUsers() throws Exception {
+        int firstId = insertUser(VALID_EMAIL, VALID_LOGIN);
+        int secondId = insertUser("second@mail.ru", "second");
+        addFriend(firstId, secondId);
+
+        mockMvc.perform(delete(USERS + "/" + firstId + "/friends/" + secondId))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(USERS + "/" + firstId + "/friends"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+
+        mockMvc.perform(get(USERS + "/" + secondId + "/friends"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void removeNonFriendIsOk() throws Exception {
+        int firstId = insertUser(VALID_EMAIL, VALID_LOGIN);
+        int secondId = insertUser("second@mail.ru", "second");
+
+        mockMvc.perform(delete(USERS + "/" + firstId + "/friends/" + secondId))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(USERS + "/" + firstId + "/friends"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void removeSelfFromFriendsReturnsBadRequest() throws Exception {
+        int userId = insertUser(VALID_EMAIL, VALID_LOGIN);
+
+        mockMvc.perform(delete(USERS + "/" + userId + "/friends/" + userId))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Нельзя удалять самого себя из друзей."));
+    }
+
+    @Test
+    void removeUnknownFriendReturnsNotFound() throws Exception {
+        int userId = insertUser(VALID_EMAIL, VALID_LOGIN);
+
+        mockMvc.perform(delete(USERS + "/" + userId + "/friends/999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void removeFriendForUnknownUserReturnsNotFound() throws Exception {
+        int userId = insertUser(VALID_EMAIL, VALID_LOGIN);
+
+        mockMvc.perform(delete(USERS + "/999/friends/" + userId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void commonFriendsReturnsSharedFriends() throws Exception {
+        int firstId = insertUser(VALID_EMAIL, VALID_LOGIN);
+        int secondId = insertUser("second@mail.ru", "second");
+        int commonId = insertUser("common@mail.ru", "common");
+        int firstOnlyId = insertUser("firstonly@mail.ru", "firstonly");
+
+        addFriend(firstId, commonId);
+        addFriend(secondId, commonId);
+        addFriend(firstId, firstOnlyId);
+
+        mockMvc.perform(get(USERS + "/" + firstId + "/friends/common/" + secondId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(commonId))
+                .andExpect(jsonPath("$[0].email").value("common@mail.ru"));
+    }
+
+    @Test
+    void commonFriendsWithoutSharedFriendsReturnsEmptyList() throws Exception {
+        int firstId = insertUser(VALID_EMAIL, VALID_LOGIN);
+        int secondId = insertUser("second@mail.ru", "second");
+
+        mockMvc.perform(get(USERS + "/" + firstId + "/friends/common/" + secondId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void commonFriendsForSameUserReturnsBadRequest() throws Exception {
+        int userId = insertUser(VALID_EMAIL, VALID_LOGIN);
+
+        mockMvc.perform(get(USERS + "/" + userId + "/friends/common/" + userId))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Нельзя искать у самого себя общих друзей."));
+    }
+
+    @Test
+    void commonFriendsForUnknownUserReturnsNotFound() throws Exception {
+        int userId = insertUser(VALID_EMAIL, VALID_LOGIN);
+
+        mockMvc.perform(get(USERS + "/999/friends/common/" + userId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").exists());
+
+        mockMvc.perform(get(USERS + "/" + userId + "/friends/common/999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").exists());
     }
 }
